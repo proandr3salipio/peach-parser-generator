@@ -1,58 +1,65 @@
 package grammar;
 
 public class Production {
+    private final char leftHand;
 
-    // A non-terminal. It must be an uppercase letter,
-    // not any another character.
-    private char leftHand;
+    // The Strings with length = 1 are going to be considered
+    // non-terminals, and the Strings with length > 1, terminals.
+    // Non-terminals must be written in uppercase;
+    // terminals, in lowercase.
+    private final String[] rightHand;
 
-    /**
-     * @param x the given character.
-     * @return {@code true} if the given character is an uppercase
-     * letter; {@code false} if not.
-     */
-    public static boolean isUppercase(char x) {
-        char[] letters = {
-                'A', 'B', 'C', 'D', 'E',
-                'F', 'G', 'H', 'I', 'J',
-                'K', 'L', 'M', 'N', 'O',
-                'P', 'Q', 'R', 'S', 'T',
-                'U', 'V', 'W', 'X', 'Y', 'Z'};
+    public Production(char lHand, String[] rHand) {
+        if (!(isLetter(lHand) && isUppercase(lHand)))
+            throw new IllegalArgumentException(
+                    "The left-hand side is a non-terminal, " +
+                            "so it must be an uppercase letter.");
 
-        for (char letter : letters) {
-            if (x == letter)
-                return true;
+        for (String s : rHand) {
+            if (s.isEmpty())
+                throw new IllegalArgumentException(
+                        "A symbol in the right-hand side must not be empty.");
+
+            if (s.length() == 1) { // a non-terminal.
+                if (!(isLetter(s.charAt(0)) && isUppercase(s.charAt(0))))
+                    throw new IllegalArgumentException("A non-terminal in the " +
+                            "right-hand side must be an uppercase letter.");
+            } else { // a terminal.
+                for (char c : s.toCharArray()) {
+                    if (!(isLetter(c) && !isUppercase(c)))
+                        throw new IllegalArgumentException("A terminal in the " +
+                                "right-hand side must consist only of " +
+                                "lowercase letters.");
+                }
+            }
         }
-        return false;
+        leftHand = lHand;
+        rightHand = rHand;
     }
 
-    // A sentential form: terminals and/or non-terminals.
-    private String rightHand;
+    /*
+    The methods 'isUppercase()' and 'isLetter()' are separated,
+    because the strings with length > 1 (terminals) need to check,
+    first, if a char is a letter, and then if is lowercase. A unique
+    method, that checks both things, could yield false positives, like
+    thinking that a '-' is a lowercase letter.
+     */
 
-    public Production(char leftHand, String rightHand) {
-        if (!isUppercase(leftHand))
-            throw new IllegalArgumentException(
-                    "The left-hand side of a production " +
-                            "must be an uppercase letter.");
-        this.leftHand = leftHand;
-
-        // For now, the right-hand side allows any sequence of characters.
-        this.rightHand = rightHand;
+    private static boolean isUppercase(char c) {
+        String s = String.valueOf(c);
+        return s == s.toUpperCase();
     }
 
-    public void setLeftHand(char leftHand) {
-        if (!isUppercase(leftHand))
-            throw new IllegalArgumentException(
-                    "The left-hand side of a production " +
-                            "must be an uppercase letter.");
-        this.leftHand = leftHand;
+    private static boolean isLetter(char c) {
+        String s = String.valueOf(c);
+        return s.toLowerCase() != s.toUpperCase();
     }
 
-    public void setRightHand(String rightHand) {
-        this.rightHand = rightHand;
+    public char getLeftHand() {
+        return leftHand;
     }
 
-    public void draw() {
-        System.out.print(leftHand + " -> " + rightHand);
+    public String[] getRightHand() {
+        return rightHand;
     }
 }
