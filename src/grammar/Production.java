@@ -9,7 +9,10 @@ public class Production {
     // terminals, in lowercase.
     private final String[] rightHand;
 
-    public Production(char lHand, String[] rHand) {
+    private final boolean isKernel;
+    private boolean shouldSkip;
+
+    public Production(char lHand, String[] rHand, boolean isKernel) {
         if (!(isLetter(lHand) && isUppercase(lHand)))
             throw new IllegalArgumentException(
                     "The left-hand side is a non-terminal, " +
@@ -18,32 +21,26 @@ public class Production {
         for (String s : rHand) {
             if (s.isEmpty())
                 throw new IllegalArgumentException(
-                        "A symbol in the right-hand side must not be empty.");
+                        "A symbol on the right-hand side must not be empty.");
 
             if (s.length() == 1) { // a non-terminal.
                 if (!(isLetter(s.charAt(0)) && isUppercase(s.charAt(0))))
-                    throw new IllegalArgumentException("A non-terminal in the " +
+                    throw new IllegalArgumentException("A non-terminal on the " +
                             "right-hand side must be an uppercase letter.");
             } else { // a terminal.
                 for (char c : s.toCharArray()) {
                     if (!(isLetter(c) && !isUppercase(c)))
-                        throw new IllegalArgumentException("A terminal in the " +
-                                "right-hand side must consist only of " +
+                        throw new IllegalArgumentException("A terminal located " +
+                                "on the right-hand side must consist only of " +
                                 "lowercase letters.");
                 }
             }
         }
         leftHand = lHand;
         rightHand = rHand;
+        this.isKernel = isKernel;
+        shouldSkip = false;
     }
-
-    /*
-    The methods 'isUppercase()' and 'isLetter()' are separated,
-    because the strings with length > 1 (terminals) need to check,
-    first, if a char is a letter, and then if is lowercase. A unique
-    method, that checks both things, could yield false positives, like
-    thinking that a '-' is a lowercase letter.
-     */
 
     private static boolean isUppercase(char c) {
         String s = String.valueOf(c);
@@ -61,5 +58,17 @@ public class Production {
 
     public String[] getRightHand() {
         return rightHand;
+    }
+
+    public boolean isKernel() {
+        return isKernel;
+    }
+
+    public void setShouldSkip(boolean shouldSkip) {
+        this.shouldSkip = shouldSkip;
+    }
+
+    public boolean isShouldSkip() {
+        return shouldSkip;
     }
 }
