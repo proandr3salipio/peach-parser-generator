@@ -20,7 +20,7 @@ análisis.
 
 Investigando, ninguno de los tokens de Python, un lenguaje real, tiene una
 longitud de más de 30 caracteres; ni siquiera alguno llega a los 20. Así
-que se estableció un límite de 30 caracteres para los terminales.
+que se estableció un límite ARBITRARIO de 30 caracteres para los terminales.
 
 No se podría revisar esta longitud de forma sencilla luego de recibir el
 lado derecho escrito de una producción, porque no solo estaría un terminal,
