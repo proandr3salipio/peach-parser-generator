@@ -6,63 +6,146 @@ import java.util.Scanner;
 public final class Input {
 
     // Stores the terminals wrote by the user.
+    // It has a maximum capacity of 100 terminals.
     private static String[] terminals;
 
+    // Stores the productions defined by the user.
+    private static Production[] productions;
+
+    // This class is not instantiated.
     private Input() {
     }
 
     public static void requestTerminals(Scanner sc) {
         ArrayList<String> ts = new ArrayList<>();
 
-        int tokenNumber = 0;
+        int tokenNumber = 1;
         String input;
 
         loop:
         for (; ; ) {
             try {
-                input = startMenu(sc);
-                int answer = Integer.parseInt(input);
+                if (tokenNumber > 100)
+                    throw new IllegalStateException("Capacidad " +
+                            "máxima de 100 terminales alcanzada.");
+            } catch (IllegalStateException e) {
+                System.err.println(e.getMessage());
+                break;
+            }
+            System.out.print("Defina los terminales de su gramática.\n");
+            System.out.print("1 - definir un terminal\n");
+            System.out.print("2 - salir\n");
+            input = sc.nextLine();
 
-                switch (answer) {
-                    case 1 -> {
-                        tokenNumber++;
-                        String terminal = requestTerminal(
-                                tokenNumber, sc);
-                        ts.add(terminal);
+            try {
+                if (!isOptionAvailable(
+                        input, 1, 2))
+                    throw new IllegalArgumentException(
+                            "Seleccione alguna de las " +
+                                    "opciones válidas.");
+            } catch (IllegalArgumentException e) {
+                System.err.println(e.getMessage());
+                continue;
+            }
+            int answer = Integer.parseInt(input);
+
+            switch (answer) {
+                case 1 -> {
+                    System.out.print("Defina el terminal "
+                            + tokenNumber + ": ");
+                    String terminal = requestTerminal(sc);
+
+                    // Se revisa que el terminal dado no esté repetido.
+                    for (String t : ts) {
+                        try {
+                            if (t.equals(terminal))
+                                throw new IllegalArgumentException(
+                                        "El terminal '" + terminal
+                                                + "' ya existe.");
+                        } catch (IllegalArgumentException e) {
+                            System.err.println(e.getMessage());
+                            continue loop;
+                        }
                     }
-                    case 2 -> {
-                        break loop;
+
+                    for (; ; ) {
+                        System.out.print("¿Confirma que es este " +
+                                "el terminal que quiere definir?\n");
+                        System.out.print(terminal);
+                        System.out.println();
+
+                        System.out.print("1 - sí\n");
+                        System.out.print("2 - no\n");
+                        input = sc.nextLine();
+
+                        try {
+                            if (!isOptionAvailable(
+                                    input, 1, 2))
+                                throw new IllegalArgumentException(
+                                        "Seleccione alguna de las " +
+                                                "opciones válidas.");
+                        } catch (IllegalArgumentException e) {
+                            System.err.println(e.getMessage());
+                            continue;
+                        }
+                        answer = Integer.parseInt(input);
+
+                        switch (answer) {
+                            case 1 -> {
+                                ts.add(terminal);
+                                tokenNumber++;
+                            }
+                            case 2 -> {
+                                continue loop;
+                            }
+                        }
+
+                        // Solo se llega hasta aquí si se confirma el
+                        // terminal.
+                        break;
                     }
                 }
-            } catch (IllegalArgumentException e) {
-                // This catch is only for the startMenu method.
-                System.err.println(e.getMessage());
+                case 2 -> {
+                    break loop;
+                }
             }
         }
         terminals = ts.toArray(new String[0]);
     }
 
-    private static String startMenu(Scanner sc)
-            throws IllegalArgumentException {
-        String answer;
+    /**
+     * Verifica si la entrada recibida coincide con alguna de
+     * las opciones de un menú numérico, en donde el número de
+     * las opciones aumenta de 1 en 1.
+     * <p>No se valida si el límite inferior es efectivamente menor
+     * o si el límite superior es mayor, porque esta es una función
+     * utilizada por otras partes del sistema en el que los valores
+     * son constantes.
+     *
+     * @param input      la entrada recibida.
+     * @param lowerBound la opción inicial del menú.
+     * @param upperBound la opción final del menú.
+     * @return {@code true} si la entrada coincide con alguno de
+     * los números del menú; {@code false} de lo contrario.
+     */
+    public static boolean isOptionAvailable(
+            String input, int lowerBound, int upperBound) {
+        boolean matches = false;
 
-        System.out.print("Defina los terminales de su gramática:\n");
-        System.out.print("1 - definir un terminal\n");
-        System.out.print("2 - salir\n");
-        answer = sc.nextLine();
-
-        if (!answer.equals("1") && !answer.equals("2"))
-            throw new IllegalArgumentException(
-                    "Seleccione alguna de las opciones válidas.");
-        return answer;
+        for (int i = lowerBound; i <= upperBound; i++) {
+            if (input.equals(String.valueOf(i))) {
+                matches = true;
+                break;
+            }
+        }
+        return matches;
     }
 
-    private static String requestTerminal(int number, Scanner sc) {
+    private static String requestTerminal(Scanner sc) {
         String terminal;
 
         for (; ; ) {
             try {
-                System.out.print("Defina el terminal " + number + ": ");
                 terminal = defineTerminal(sc);
                 return terminal;
             } catch (IllegalArgumentException e) {
@@ -111,6 +194,110 @@ public final class Input {
     }
 
     public static void requestProductions(Scanner sc) {
+        ArrayList<Production> ps = new ArrayList<>();
+
+        int productionNumber = 1;
+        String input;
+
+        loop:
+        for (; ; ) {
+            System.out.print("Defina las producciones de su gramática.\n");
+            System.out.print("1 - definir una producción\n");
+            System.out.print("2 - mostrar las producciones escritas\n");
+            System.out.print("3 - salir\n");
+            input = sc.nextLine();
+
+            try {
+                if (!isOptionAvailable(
+                        input, 1, 3))
+                    throw new IllegalArgumentException(
+                            "Seleccione alguna de las " +
+                                    "opciones válidas.");
+            } catch (IllegalArgumentException e) {
+                System.err.println(e.getMessage());
+                continue;
+            }
+            int answer = Integer.parseInt(input);
+
+            switch (answer) {
+                case 1 -> {
+                    System.out.print("Defina la producción "
+                            + productionNumber + ".\n");
+                    String lhs = requestLeftHandSide(sc);
+                    String rhs = requestRightHandSide(sc);
+
+                    // Se revisa si realmente existen los tokens
+                    // recibidos.
+                    for (String symbol : rhs.split(" ")) {
+                        if (symbol.length() != 1) { // it's a terminal.
+                            String tokenNumber = symbol.substring(
+                                    5);
+                            try {
+                                if (tokenNumber.length() > 3 ||
+                                        Integer.parseInt(tokenNumber) >
+                                                terminals.length)
+                                    throw new IllegalArgumentException(
+                                            "El token '" + symbol +
+                                                    "' no existe.");
+                            } catch (IllegalArgumentException e) {
+                                System.err.println(e.getMessage());
+                                continue loop;
+                            }
+                        }
+                    }
+                    for (; ; ) {
+                        System.out.print("¿Confirma que es esta la" +
+                                " producción que quiere definir?\n");
+                        Production.display(lhs, rhs);
+                        System.out.println();
+
+                        System.out.print("1 - sí\n");
+                        System.out.print("2 - no\n");
+                        input = sc.nextLine();
+
+                        try {
+                            if (!isOptionAvailable(
+                                    input, 1, 2))
+                                throw new IllegalArgumentException(
+                                        "Seleccione alguna de las " +
+                                                "opciones válidas.");
+                        } catch (IllegalArgumentException e) {
+                            System.err.println(e.getMessage());
+                            continue;
+                        }
+                        answer = Integer.parseInt(input);
+
+                        switch (answer) {
+                            case 1 -> {
+                                ps.add(new Production(lhs, rhs));
+                                productionNumber++;
+                            }
+                            case 2 -> {
+                                continue loop;
+                            }
+                        }
+
+                        // Solo se llega hasta aquí si se confirma la
+                        // producción.
+                        break;
+                    }
+                }
+                case 2 -> {
+                    if (ps.isEmpty())
+                        System.err.println("No hay producciones aún.");
+                    else {
+                        for (Production p : ps) {
+                            p.display();
+                            System.out.println();
+                        }
+                    }
+                }
+                case 3 -> {
+                    break loop;
+                }
+            }
+        }
+        productions = ps.toArray(new Production[0]);
     }
 
     private static class Production {
@@ -120,6 +307,54 @@ public final class Input {
         private Production(String leftHandSide, String rightHandSide) {
             this.leftHandSide = leftHandSide;
             this.rightHandSide = rightHandSide;
+        }
+
+        /**
+         * Imprime la representación básica de una producción mostrada
+         * en la teoría de compiladores.
+         * <p>No devuelve un objeto como un String porque no sería
+         * utilizado por nada; esta función tiene como finalidad mostrar
+         * una representación conocida de las producciones.
+         */
+        private void display() {
+            String[] rhs = rightHandSide.split(" ");
+            System.out.print(leftHandSide + " -> ");
+
+            for (int i = 0; i < rhs.length; i++) {
+                if (rhs[i].length() != 1)
+                    System.out.print(terminals[Integer.parseInt(
+                            rhs[i].substring(5)) - 1]);
+                else
+                    System.out.print(rhs[i]);
+
+                if (i != rhs.length - 1)
+                    System.out.print(" ");
+            }
+        }
+
+        /**
+         * Funciona igual que la función de instancia display, pero
+         * la utilidad de esta es mostrar la representación de una
+         * producción sin tener que crear un objeto Production.
+         *
+         * @param leftHandSide  el lado izquierdo de la producción.
+         * @param rightHandSide el lado derecho de la producción.
+         */
+        private static void display(
+                String leftHandSide, String rightHandSide) {
+            String[] rhs = rightHandSide.split(" ");
+            System.out.print(leftHandSide + " -> ");
+
+            for (int i = 0; i < rhs.length; i++) {
+                if (rhs[i].length() != 1)
+                    System.out.print(terminals[Integer.parseInt(
+                            rhs[i].substring(5)) - 1]);
+                else
+                    System.out.print(rhs[i]);
+
+                if (i != rhs.length - 1)
+                    System.out.print(" ");
+            }
         }
     }
 
@@ -140,7 +375,7 @@ public final class Input {
             throws IllegalArgumentException {
         String input;
 
-        System.out.print("Defina el lado izquierdo: ");
+        System.out.print("Lado izquierdo: ");
         input = sc.nextLine();
 
         if (input.length() != 1 || !isUppercaseLetter(input.charAt(0)))
@@ -166,7 +401,7 @@ public final class Input {
             throws IllegalArgumentException {
         String input;
 
-        System.out.print("Defina el lado derecho: ");
+        System.out.print("Lado derecho: ");
         input = sc.nextLine().trim();
 
         boolean symbolWasRead = false;
@@ -193,7 +428,7 @@ public final class Input {
                                     " su número), no-terminales (letras " +
                                     "mayúsculas) y espacios para separar" +
                                     " los símbolos.");
-                else // it is a space.
+                else // it's a space.
                     i++;
             }
         }
