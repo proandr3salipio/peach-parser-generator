@@ -1,7 +1,6 @@
 package input;
 
-import java.util.ArrayList;
-import java.util.Scanner;
+import java.util.*;
 
 public final class Input {
 
@@ -10,14 +9,26 @@ public final class Input {
     private static String[] terminals;
 
     // Stores the productions defined by the user.
-    private static Production[] productions;
+    private static String[] productions;
 
     // This class is not instantiated.
     private Input() {
     }
 
+    public static void requestGrammar(Scanner sc) {
+    }
+
     public static void requestTerminals(Scanner sc) {
-        ArrayList<String> ts = new ArrayList<>();
+
+        /*
+        Se cambia ArrayList por LinkedHashSet para hacer más eficiente
+        el proceso de revisar si un terminal está repetido, aprovechando
+        la propiedad de los 'Set' de <no repeticiones>. Importa el orden en
+        que los terminales sean añadidos al arreglo, porque si se le dice
+        al usuario qué terminal (el número) está definiendo, se espera que
+        ese número se mantenga; por esto se usa LinkedHashSet.
+         */
+        LinkedHashSet<String> ts = new LinkedHashSet<>();
 
         int tokenNumber = 1;
         String input;
@@ -55,17 +66,17 @@ public final class Input {
                             + tokenNumber + ": ");
                     String terminal = requestTerminal(sc);
 
-                    // Se revisa que el terminal dado no esté repetido.
-                    for (String t : ts) {
-                        try {
-                            if (t.equals(terminal))
-                                throw new IllegalArgumentException(
-                                        "El terminal '" + terminal
-                                                + "' ya existe.");
-                        } catch (IllegalArgumentException e) {
-                            System.err.println(e.getMessage());
-                            continue loop;
-                        }
+                    // Se revisa si el terminal dado está repetido.
+                    int lengthBeforeAdding = ts.size();
+                    ts.add(terminal);
+                    try {
+                        if (ts.size() == lengthBeforeAdding)
+                            throw new IllegalArgumentException(
+                                    "El terminal '" + terminal
+                                            + "' ya existe.");
+                    } catch (IllegalArgumentException e) {
+                        System.err.println(e.getMessage());
+                        continue;
                     }
 
                     for (; ; ) {
@@ -91,11 +102,9 @@ public final class Input {
                         answer = Integer.parseInt(input);
 
                         switch (answer) {
-                            case 1 -> {
-                                ts.add(terminal);
-                                tokenNumber++;
-                            }
+                            case 1 -> tokenNumber++;
                             case 2 -> {
+                                ts.remove(terminal);
                                 continue loop;
                             }
                         }
@@ -194,7 +203,14 @@ public final class Input {
     }
 
     public static void requestProductions(Scanner sc) {
-        ArrayList<Production> ps = new ArrayList<>();
+
+        // LinkedHashSet permite implementar un algoritmo más eficiente
+        // para saber si una producción está repetida, aprovechando la
+        // propiedad de <no repeticiones> de los 'Set'. Importa el orden
+        // en que las producciones sean añadidas al arreglo de producciones,
+        // ya que, por ejemplo, de la primera producción se obtiene el
+        // símbolo inicial.
+        LinkedHashSet<String> ps = new LinkedHashSet<>();
 
         int productionNumber = 1;
         String input;
@@ -208,8 +224,7 @@ public final class Input {
             input = sc.nextLine();
 
             try {
-                if (!isOptionAvailable(
-                        input, 1, 3))
+                if (!isOptionAvailable(input, 1, 3))
                     throw new IllegalArgumentException(
                             "Seleccione alguna de las " +
                                     "opciones válidas.");
@@ -225,9 +240,23 @@ public final class Input {
                             + productionNumber + ".\n");
                     String lhs = requestLeftHandSide(sc);
                     String rhs = requestRightHandSide(sc);
+                    String production = lhs + " -> " + rhs;
 
-                    // Se revisa si realmente existen los tokens
-                    // recibidos.
+                    // Se revisa si la producción dada está repetida.
+                    int lengthBeforeAdding = ps.size();
+                    ps.add(production);
+                    try {
+                        if (ps.size() == lengthBeforeAdding)
+                            throw new IllegalArgumentException(
+                                    "La producción '" + production
+                                            + "' ya existe.");
+                    } catch (IllegalArgumentException e) {
+                        System.err.println(e.getMessage());
+                        continue;
+                    }
+
+                    // Se revisa si realmente existen los tokens escritos
+                    // en el lado derecho.
                     for (String symbol : rhs.split(" ")) {
                         if (symbol.length() != 1) { // it's a terminal.
                             String tokenNumber = symbol.substring(
@@ -241,6 +270,12 @@ public final class Input {
                                                     "' no existe.");
                             } catch (IllegalArgumentException e) {
                                 System.err.println(e.getMessage());
+
+                                // Se asegura que el usuario empiece nuevamente
+                                // PERO sin la producción añadida que resultó
+                                // estar mal escrita.
+                                ps.remove(production);
+
                                 continue loop;
                             }
                         }
@@ -248,7 +283,7 @@ public final class Input {
                     for (; ; ) {
                         System.out.print("¿Confirma que es esta la" +
                                 " producción que quiere definir?\n");
-                        Production.display(lhs, rhs);
+                        display(lhs, rhs);
                         System.out.println();
 
                         System.out.print("1 - sí\n");
@@ -267,12 +302,12 @@ public final class Input {
                         }
                         answer = Integer.parseInt(input);
 
+                        // En este punto, la producción está añadida en el
+                        // Set.
                         switch (answer) {
-                            case 1 -> {
-                                ps.add(new Production(lhs, rhs));
-                                productionNumber++;
-                            }
+                            case 1 -> productionNumber++;
                             case 2 -> {
+                                ps.remove(production);
                                 continue loop;
                             }
                         }
@@ -284,77 +319,47 @@ public final class Input {
                 }
                 case 2 -> {
                     if (ps.isEmpty())
-                        System.err.println("No hay producciones aún.");
-                    else {
-                        for (Production p : ps) {
-                            p.display();
+                        System.err.println("No hay producciones todavía.");
+                    else
+                        for (String p : ps) {
+                            String[] productionSides = p.split(" -> ");
+                            String lhs = productionSides[0];
+                            String rhs = productionSides[1];
+
+                            display(lhs, rhs);
                             System.out.println();
                         }
-                    }
                 }
                 case 3 -> {
                     break loop;
                 }
             }
         }
-        productions = ps.toArray(new Production[0]);
+        productions = ps.toArray(new String[0]);
     }
 
-    private static class Production {
-        String leftHandSide;
-        String rightHandSide;
+    /**
+     * Imprime la representación básica de las producciones, con la flecha
+     * apuntando al lado derecho; en vez de imprimir la palabra 'token'
+     * seguida de su número (cuando el elemento es un terminal), imprime
+     * el valor literal del terminal.
+     *
+     * @param leftHandSide  el lado izquierdo de la producción.
+     * @param rightHandSide el lado derecho de la producción.
+     */
+    private static void display(String leftHandSide, String rightHandSide) {
+        String[] rhs = rightHandSide.split(" ");
+        System.out.print(leftHandSide + " -> ");
 
-        private Production(String leftHandSide, String rightHandSide) {
-            this.leftHandSide = leftHandSide;
-            this.rightHandSide = rightHandSide;
-        }
+        for (int i = 0; i < rhs.length; i++) {
+            if (rhs[i].length() != 1)
+                System.out.print(terminals[Integer.parseInt(
+                        rhs[i].substring(5)) - 1]);
+            else
+                System.out.print(rhs[i]);
 
-        /**
-         * Imprime la representación básica de una producción mostrada
-         * en la teoría de compiladores.
-         * <p>No devuelve un objeto como un String porque no sería
-         * utilizado por nada; esta función tiene como finalidad mostrar
-         * una representación conocida de las producciones.
-         */
-        private void display() {
-            String[] rhs = rightHandSide.split(" ");
-            System.out.print(leftHandSide + " -> ");
-
-            for (int i = 0; i < rhs.length; i++) {
-                if (rhs[i].length() != 1)
-                    System.out.print(terminals[Integer.parseInt(
-                            rhs[i].substring(5)) - 1]);
-                else
-                    System.out.print(rhs[i]);
-
-                if (i != rhs.length - 1)
-                    System.out.print(" ");
-            }
-        }
-
-        /**
-         * Funciona igual que la función de instancia display, pero
-         * la utilidad de esta es mostrar la representación de una
-         * producción sin tener que crear un objeto Production.
-         *
-         * @param leftHandSide  el lado izquierdo de la producción.
-         * @param rightHandSide el lado derecho de la producción.
-         */
-        private static void display(
-                String leftHandSide, String rightHandSide) {
-            String[] rhs = rightHandSide.split(" ");
-            System.out.print(leftHandSide + " -> ");
-
-            for (int i = 0; i < rhs.length; i++) {
-                if (rhs[i].length() != 1)
-                    System.out.print(terminals[Integer.parseInt(
-                            rhs[i].substring(5)) - 1]);
-                else
-                    System.out.print(rhs[i]);
-
-                if (i != rhs.length - 1)
-                    System.out.print(" ");
-            }
+            if (i != rhs.length - 1)
+                System.out.print(" ");
         }
     }
 
@@ -552,5 +557,9 @@ public final class Input {
 
     public static String[] getTerminals() {
         return terminals;
+    }
+
+    public static String[] getProductions() {
+        return productions;
     }
 }
