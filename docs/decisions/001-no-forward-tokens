@@ -1,0 +1,27 @@
+SPANISH:
+----------
+Los tokens solicitados al usuario antes de las producciones han sido
+eliminados, ya que los motivos que los mantenían desaparecen:
+
+- "¿Cómo identificar terminales si puede haber muchas
+combinaciones?" Ahora, en el lado derecho de una producción solo hay
+una forma de reconocerlos: empiezan por una letra minúscula.
+
+- "¿Y si el usuario escribe terminales muy extensos?" Mientras se
+reconoce el terminal, existe una condición que impide sobrepasar
+cierto límite de caracteres.
+
+También alguna de las "ventajas" dichas de escribir el identificador
+<token> han dejado de tener sentido:
+
+- "Revisa el número del token, con él extrae el valor literal del
+terminal" El valor literal ahora se encuentra ahí mismo en la
+producción, no hace falta ir a buscarlo.
+
+- "Revisar si en verdad existe un terminal es muy sencillo usando el
+número del token" Ya no es necesario revisar si en verdad existe un
+terminal, ya que se define al momento de escribir la producción.
+
+Ahora la ventaja es que el usuario puede ver las producciones como
+son normalmente, no con palabras <token> que sustituyen a los
+valores reales de los terminales.
